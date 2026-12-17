@@ -5,15 +5,16 @@ out, removing the rust_helper_from_kuid export that the stock
 rust_binder.ko imports. rust/bindings/lib.rs prefers the direct binding
 when both exist, so keeping the helper only keeps the export.
 
-In this source tree helpers carry __rust_helper (== __always_inline), which
-inlines the function away so it produces no ksymtab symbol. Drop the marker
-on this one helper (as in the older 6.12.23 tree) so it stays a real exported
-symbol that KMI strict mode and the stock rust_binder.ko both require.
+In this source tree helpers carry __rust_helper (== __always_inline) and
+are not explicitly exported, so the helper is inlined/dropped and produces
+no ksymtab symbol, which KMI strict mode rejects once patch 005 lists it.
+Drop the marker and add an explicit EXPORT_SYMBOL_GPL, matching the stock
+6.12.23 kernel where this symbol was EXPORT_SYMBOL_GPL with the same body.
 
 diff --git a/rust/helpers/task.c b/rust/helpers/task.c
 --- a/rust/helpers/task.c
 +++ b/rust/helpers/task.c
-@@ -28,11 +28,9 @@ __rust_helper kuid_t rust_helper_task_euid(struct task_struct *task)
+@@ -28,11 +28,10 @@ __rust_helper kuid_t rust_helper_task_euid(struct task_struct *task)
  	return task_euid(task);
  }
  
@@ -24,6 +25,7 @@ diff --git a/rust/helpers/task.c b/rust/helpers/task.c
  	return from_kuid(to, uid);
  }
 -#endif /* CONFIG_USER_NS */
++EXPORT_SYMBOL_GPL(rust_helper_from_kuid);
  
  __rust_helper bool rust_helper_uid_eq(kuid_t left, kuid_t right)
  {
